@@ -3,6 +3,9 @@ import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
   signInWithEmailAndPassword, signOut, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 var $ = function (id) { return document.getElementById(id); };
@@ -16,22 +19,18 @@ window.addEventListener("offline", updateOnlineStatus);
 updateOnlineStatus();
 
 /* ---------------- Expense tracker ---------------- */
-var KEY = null;          // storage key, one per signed-in user
+var db = null;           // Firestore database
+var uid = null;          // signed-in user id
+var unsubscribe = null;  // stops the live listener on logout
 var expenses = [];
 
-function load() {
-  expenses = [];
-  if (!KEY) return;
-  try {
-    var raw = localStorage.getItem(KEY);
-    expenses = raw ? JSON.parse(raw) : [];
-  } catch (e) { expenses = []; }
-  if (!Array.isArray(expenses)) expenses = [];
+function expensesRef() { return collection(db, "users", uid, "expenses"); }
+function cloudError(e) {
+  return e && e.code === "permission-denied"
+    ? "Not allowed to save. Check your Firestore rules."
+    : "Could not reach the server. Check your internet and try again.";
 }
-function save() {
-  if (!KEY) return;
-  try { localStorage.setItem(KEY, JSON.stringify(expenses)); } catch (e) {}
-}
+
 function today() {
   var d = new Date();
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -63,9 +62,9 @@ function render() {
     var amt = document.createElement("span"); amt.className = "amt"; amt.textContent = money(e.amount);
     var del = document.createElement("button"); del.className = "del"; del.type = "button";
     del.textContent = "Delete"; del.setAttribute("aria-label", "Delete " + e.desc);
-    del.addEventListener("click", function () {
-      expenses = expenses.filter(function (x) { return x.id !== e.id; });
-      save(); render();
+    del.addEventListener("click", async function () {
+      try { await deleteDoc(doc(db, "users", uid, "expenses", String(e.id))); }
+      catch (err) { errEl.textContent = cloudError(err); }
     });
     li.appendChild(info); li.appendChild(amt); li.appendChild(del);
     list.appendChild(li);
@@ -74,24 +73,59 @@ function render() {
   $("clearBtn").hidden = expenses.length === 0;
 }
 
-function addExpense() {
+async function addExpense() {
   var desc = descEl.value.trim();
   var amount = parseFloat(amountEl.value);
   if (!desc) { errEl.textContent = "Enter what you spent on."; descEl.focus(); return; }
   if (!(amount > 0)) { errEl.textContent = "Enter an amount greater than 0."; amountEl.focus(); return; }
   errEl.textContent = "";
-  expenses.push({ id: Date.now(), desc: desc, amount: amount, category: catEl.value, date: dateEl.value || today() });
-  save(); render();
-  descEl.value = ""; amountEl.value = ""; descEl.focus();
+  var exp = { id: Date.now(), desc: desc, amount: amount, category: catEl.value, date: dateEl.value || today() };
+  $("addBtn").disabled = true;
+  try {
+    await setDoc(doc(db, "users", uid, "expenses", String(exp.id)), exp);
+    descEl.value = ""; amountEl.value = ""; descEl.focus();
+  } catch (err) {
+    errEl.textContent = cloudError(err);
+  } finally {
+    $("addBtn").disabled = false;
+  }
 }
 
 $("addBtn").addEventListener("click", addExpense);
 [descEl, amountEl].forEach(function (el) {
   el.addEventListener("keydown", function (ev) { if (ev.key === "Enter") addExpense(); });
 });
-$("clearBtn").addEventListener("click", function () {
-  if (confirm("Delete all expenses? This cannot be undone.")) { expenses = []; save(); render(); }
+$("clearBtn").addEventListener("click", async function () {
+  if (!confirm("Delete all expenses? This cannot be undone.")) return;
+  try {
+    for (var i = 0; i < expenses.length; i += 400) {
+      var batch = writeBatch(db);
+      expenses.slice(i, i + 400).forEach(function (e) {
+        batch.delete(doc(db, "users", uid, "expenses", String(e.id)));
+      });
+      await batch.commit();
+    }
+  } catch (err) { errEl.textContent = cloudError(err); }
 });
+
+
+// One-time: move expenses saved on this device (before cloud sync) into the cloud
+async function importLocal() {
+  var key = "expenses-v1-" + uid;
+  try {
+    var raw = localStorage.getItem(key);
+    var local = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(local) || !local.length) return;
+    for (var i = 0; i < local.length; i += 400) {
+      var batch = writeBatch(db);
+      local.slice(i, i + 400).forEach(function (e) {
+        batch.set(doc(db, "users", uid, "expenses", String(e.id)), e);
+      });
+      await batch.commit();
+    }
+    localStorage.removeItem(key);
+  } catch (e) { /* keep local copy if the upload fails */ }
+}
 
 /* ---------------- Email login (Firebase Authentication) ---------------- */
 var mode = "login";   // "login" or "signup"
@@ -173,18 +207,28 @@ if (!configured) {
   $("authBtn").disabled = true;
 } else {
   try {
-    auth = getAuth(initializeApp(firebaseConfig));
-    onAuthStateChanged(auth, function (user) {
+    var fbApp = initializeApp(firebaseConfig);
+    auth = getAuth(fbApp);
+    db = getFirestore(fbApp);
+    onAuthStateChanged(auth, async function (user) {
+      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       if (user) {
-        KEY = "expenses-v1-" + user.uid;
-        load();
+        uid = user.uid;
         $("userEmail").textContent = user.email;
         dateEl.value = today();
         showApp();
-        render();
+        await importLocal();
+        unsubscribe = onSnapshot(expensesRef(), function (snap) {
+          expenses = snap.docs.map(function (d) { return d.data(); });
+          errEl.textContent = "";
+          render();
+        }, function (err) {
+          errEl.textContent = cloudError(err);
+        });
       } else {
-        KEY = null;
+        uid = null;
         expenses = [];
+        render();
         showAuth();
       }
     });

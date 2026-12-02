@@ -11,8 +11,37 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <h1>Daily expenses</h1>
+<div id="offline" hidden>
+  <div>
+    <h2>You’re offline</h2>
+    <p>This app only works with an internet connection. Reconnect to continue.</p>
+  </div>
+</div>
+
+<section id="auth" hidden>
+  <div class="auth-card">
+    <h1 id="authTitle">Log in</h1>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+    </div>
+    <button class="add" id="authBtn" type="button">Log in</button>
+    <p class="error" id="authMsg" role="alert"></p>
+    <p class="switch"><button class="link" id="toggleMode" type="button">No account? Sign up</button></p>
+    <p class="switch"><button class="link" id="resetBtn" type="button">Forgot password?</button></p>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <div class="topbar">
+    <h1>Daily expenses</h1>
+    <button class="link" id="logoutBtn" type="button">Log out</button>
+  </div>
+  <p class="user" id="userEmail"></p>
 
   <section class="totals" aria-label="Totals">
     <div class="total main"><span>Today</span><strong id="tToday">KSh 0.00</strong></div>
@@ -55,6 +84,6 @@
   </section>
 </main>
 
-<script src="script.js"></script>
+<script type="module" src="script.js"></script>
 </body>
 </html>

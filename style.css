@@ -47,3 +47,18 @@ li:first-child{border-top:0}
 .del{background:transparent;color:var(--danger);padding:6px 10px;border:1px solid var(--line)}
 .empty{color:var(--muted);margin:0}
 .clear{margin-top:12px;background:transparent;color:var(--muted);text-decoration:underline;padding:4px 0}
+
+[hidden]{display:none !important}
+#offline{position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--text);
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#offline p{color:var(--muted)}
+
+#auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 16px}
+.auth-card{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:20px}
+.auth-card h1{margin:0 0 16px}
+.switch{text-align:center;margin:10px 0 0}
+.link{background:transparent;color:var(--accent);text-decoration:underline;padding:4px 0;font:inherit;cursor:pointer;border:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.topbar h1{margin:0}
+.user{color:var(--muted);font-size:.85rem;margin:0 0 16px;overflow-wrap:anywhere}

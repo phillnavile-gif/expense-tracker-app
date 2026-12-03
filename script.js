@@ -1,7 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, signOut, sendPasswordResetEmail
+  signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
+  GoogleAuthProvider, signInWithPopup
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch
@@ -437,7 +438,11 @@ function friendly(err) {
     "auth/wrong-password": "Wrong email or password.",
     "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
     "auth/network-request-failed": "No internet connection. Check your network and try again.",
-    "auth/unauthorized-domain": "This website address is not authorized in Firebase yet."
+    "auth/unauthorized-domain": "This website address is not authorized in Firebase yet.",
+    "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
+    "auth/operation-not-allowed": "Google sign-in is not turned on in Firebase yet.",
+    "auth/account-exists-with-different-credential": "An account already exists with this email. Log in with your email and password instead.",
+    "auth/web-storage-unsupported": "This browser blocks something sign-in needs. Open the app in Chrome and try again."
   };
   return map[err && err.code] || "Something went wrong. Please try again.";
 }
@@ -461,6 +466,22 @@ async function submitAuth() {
   }
 }
 
+async function googleSignIn() {
+  if (!auth) return;
+  authMsg.textContent = "";
+  $("googleBtn").disabled = true;
+  try {
+    var provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });   // lets people pick which Google account
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    var closed = err && (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request");
+    if (!closed) authMsg.textContent = friendly(err);
+  } finally {
+    $("googleBtn").disabled = false;
+  }
+}
+
 async function resetPassword() {
   if (!auth) return;
   var email = $("email").value.trim();
@@ -474,6 +495,7 @@ async function resetPassword() {
 }
 
 $("authBtn").addEventListener("click", submitAuth);
+$("googleBtn").addEventListener("click", googleSignIn);
 $("password").addEventListener("keydown", function (ev) { if (ev.key === "Enter") submitAuth(); });
 $("toggleMode").addEventListener("click", function () { setMode(mode === "login" ? "signup" : "login"); });
 $("resetBtn").addEventListener("click", resetPassword);
@@ -485,6 +507,7 @@ if (!configured) {
   showAuth();
   authMsg.textContent = "Firebase is not set up yet. Paste your settings into firebase-config.js.";
   $("authBtn").disabled = true;
+  $("googleBtn").disabled = true;
 } else {
   try {
     var fbApp = initializeApp(firebaseConfig);

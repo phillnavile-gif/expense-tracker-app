@@ -38,6 +38,7 @@
 </section>
 
 <main id="app" hidden>
+  <div id="pageRecord">
   <div class="topbar">
     <h1>Daily expenses</h1>
     <button class="link" id="logoutBtn" type="button">Log out</button>
@@ -109,14 +110,20 @@
   </section>
 
   <section class="card">
-    <h2>Expenses</h2>
+    <h2>Recent expenses</h2>
     <ul id="list"></ul>
     <p class="empty" id="empty">No expenses yet. Add your first one above.</p>
-    <button class="clear" id="clearBtn" type="button" hidden>Clear all expenses</button>
+    <button class="secondary go-history" type="button">View full history &rsaquo;</button>
   </section>
 
-  <section class="card" id="history">
-    <h2>History</h2>
+    <p class="switch"><a class="link" href="install.html">Install or share this app</a></p>
+  </div>
+
+  <div id="pageHistory" hidden>
+    <button class="back go-record" type="button">&lsaquo; Back to recording</button>
+    <h1 class="pagetitle">History</h1>
+
+  <section class="card" id="historyCard">
     <div class="tabs">
       <button class="tab active" id="tabMonth" type="button">By month</button>
       <button class="tab" id="tabWeek" type="button">By week</button>
@@ -158,9 +165,11 @@
       <ul id="dayList"></ul>
     </div>
     <p class="switch"><button class="link" id="exportBtn" type="button">Download all expenses (CSV)</button></p>
+    <p class="switch"><button class="clear" id="clearBtn" type="button" hidden>Clear all expenses</button></p>
   </section>
 
-  <p class="switch"><a class="link" href="install.html">Install or share this app</a></p>
+    <button class="secondary go-record" type="button">&lsaquo; Back to recording</button>
+  </div>
 </main>
 
 <script type="module" src="script.js"></script>

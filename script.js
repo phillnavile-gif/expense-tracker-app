@@ -71,7 +71,7 @@ function render() {
   list.innerHTML = "";
   expenses.slice().sort(function (a, b) {
     return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id;
-  }).forEach(function (e) { list.appendChild(buildRow(e)); });
+  }).slice(0, 5).forEach(function (e) { list.appendChild(buildRow(e)); });
   $("empty").hidden = expenses.length > 0;
   $("clearBtn").hidden = expenses.length === 0;
   renderHistory();
@@ -328,6 +328,28 @@ $("weekPrev").addEventListener("click", function () { weekOffset--; renderWeek()
 $("weekNext").addEventListener("click", function () { if (weekOffset < 0) { weekOffset++; renderWeek(); } });
 $("saveLimits").addEventListener("click", saveLimits);
 $("exportBtn").addEventListener("click", exportCSV);
+
+/* ---------------- Two pages: Record and History ---------------- */
+var cameFromRecord = false;   // true while History was opened with the button
+
+function route() {
+  var onHistory = location.hash === "#history";
+  if (!onHistory) cameFromRecord = false;
+  $("pageRecord").hidden = onHistory;
+  $("pageHistory").hidden = !onHistory;
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+Array.prototype.forEach.call(document.querySelectorAll(".go-history"), function (b) {
+  b.addEventListener("click", function () { cameFromRecord = true; location.hash = "history"; });
+});
+Array.prototype.forEach.call(document.querySelectorAll(".go-record"), function (b) {
+  b.addEventListener("click", function () {
+    if (cameFromRecord) { cameFromRecord = false; history.back(); }   // keeps the phone back button tidy
+    else location.hash = "record";
+  });
+});
+route();
 
 async function addExpense() {
   var desc = descEl.value.trim();

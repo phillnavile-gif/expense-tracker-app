@@ -90,3 +90,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin:6px 0 
 .weeknav #weekLabel{flex:1;text-align:center;font-weight:600;font-size:.9rem}
 .navbtn{padding:8px 12px;background:var(--bg);color:var(--text);border:1px solid var(--line)}
 .navbtn[disabled]{opacity:.4;cursor:default}
+
+.secondary{width:100%;padding:12px;background:transparent;color:var(--accent);border:1px solid var(--accent);font-weight:600;margin-top:12px}
+.back{background:transparent;color:var(--accent);border:0;padding:6px 0;font:inherit;font-weight:600;cursor:pointer}
+.pagetitle{margin:6px 0 14px}

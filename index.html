@@ -49,6 +49,36 @@
     <div class="total"><span>All time</span><strong id="tAll">KSh 0.00</strong></div>
   </section>
 
+  <section class="card" id="budget">
+    <h2>Budget</h2>
+    <div class="meter">
+      <div class="mhead"><b>This month</b><span id="mSpent">KSh 0.00</span></div>
+      <div class="bar thick"><i id="mBar"></i></div>
+      <p class="sub" id="mNote"></p>
+    </div>
+    <div class="meter">
+      <div class="mhead"><b>This week (Mon–Sun)</b><span id="wSpent">KSh 0.00</span></div>
+      <div class="bar thick"><i id="wBar"></i></div>
+      <p class="sub" id="wNote"></p>
+    </div>
+    <details id="limits">
+      <summary>Set limits</summary>
+      <div class="row">
+        <div>
+          <label for="monthlyInput">Monthly budget (KSh)</label>
+          <input id="monthlyInput" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 15000">
+        </div>
+        <div>
+          <label for="weeklyInput">Weekly limit (KSh)</label>
+          <input id="weeklyInput" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 4000">
+        </div>
+      </div>
+      <button class="add" id="saveLimits" type="button">Save limits</button>
+      <p class="sub" id="limitMsg" role="status"></p>
+      <p class="sub">Leave a box empty (or 0) for no limit.</p>
+    </details>
+  </section>
+
   <section class="card">
     <h2>Add an expense</h2>
     <div class="field">
@@ -74,6 +104,7 @@
     </div>
     <button class="add" id="addBtn" type="button">Add expense</button>
     <p class="error" id="err" role="alert"></p>
+    <p id="warn" role="status"></p>
   </section>
 
   <section class="card">
@@ -81,6 +112,51 @@
     <ul id="list"></ul>
     <p class="empty" id="empty">No expenses yet. Add your first one above.</p>
     <button class="clear" id="clearBtn" type="button" hidden>Clear all expenses</button>
+  </section>
+
+  <section class="card" id="history">
+    <h2>History</h2>
+    <div class="tabs">
+      <button class="tab active" id="tabMonth" type="button">By month</button>
+      <button class="tab" id="tabWeek" type="button">By week</button>
+      <button class="tab" id="tabDay" type="button">By day</button>
+    </div>
+
+    <div id="viewMonth">
+      <label for="histMonth">Month</label>
+      <input id="histMonth" type="month">
+      <p class="big" id="monthTotal">KSh 0.00</p>
+      <p class="sub" id="monthCount"></p>
+      <h3>By category</h3>
+      <ul id="catList"></ul>
+      <h3>Day by day (tap a day to open it)</h3>
+      <ul id="dayTotals"></ul>
+      <h3>All months (tap to open)</h3>
+      <ul id="monthsList"></ul>
+    </div>
+
+    <div id="viewWeek" hidden>
+      <div class="weeknav">
+        <button class="navbtn" id="weekPrev" type="button" aria-label="Previous week">&lsaquo; Prev</button>
+        <span id="weekLabel"></span>
+        <button class="navbtn" id="weekNext" type="button" aria-label="Next week">Next &rsaquo;</button>
+      </div>
+      <p class="big" id="weekTotal">KSh 0.00</p>
+      <p class="sub" id="weekCount"></p>
+      <h3>Day by day (tap a day to open it)</h3>
+      <ul id="weekDays"></ul>
+      <h3>By category</h3>
+      <ul id="weekCats"></ul>
+    </div>
+
+    <div id="viewDay" hidden>
+      <label for="histDate">Date</label>
+      <input id="histDate" type="date">
+      <p class="big" id="dayTotal">KSh 0.00</p>
+      <p class="sub" id="dayCount"></p>
+      <ul id="dayList"></ul>
+    </div>
+    <p class="switch"><button class="link" id="exportBtn" type="button">Download all expenses (CSV)</button></p>
   </section>
 </main>
 

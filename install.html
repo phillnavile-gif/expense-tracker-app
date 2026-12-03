@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Daily Expense Tracker</title>
+<meta name="theme-color" content="#0f6b4f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  .hero{text-align:center;margin:8px 0 18px}
+  .hero img{width:76px;height:76px;border-radius:18px}
+  .hero h1{margin:10px 0 4px}
+  .btnlink{display:block;text-align:center;text-decoration:none;padding:12px;border-radius:8px;
+    border:1px solid var(--accent);color:var(--accent);font-weight:600;margin-top:10px}
+  .qr{text-align:center;margin:8px 0}
+  .qr img{width:min(240px,70vw);height:auto;background:#fff;border-radius:12px;padding:6px}
+  details{border-top:1px solid var(--line);padding:6px 0}
+  details:first-of-type{border-top:0}
+  ol{margin:6px 0 10px;padding-left:20px}
+  .done{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img src="icons/icon-192.png" alt="">
+    <h1>Daily Expense Tracker</h1>
+    <p class="sub">Record your spending, set budgets and see your history. Free, and works on your phone.</p>
+  </div>
+
+  <section class="card">
+    <button class="add" id="installBtn" type="button" hidden>Install app</button>
+    <p class="sub done" id="installedNote" hidden>The app is installed on this device.</p>
+    <p class="sub" id="installNote"></p>
+    <a class="btnlink" href="index.html">Open the app in your browser</a>
+  </section>
+
+  <section class="card">
+    <h2>Share this app</h2>
+    <div class="qr"><img src="qr.png" alt="QR code that opens this install page"></div>
+    <p class="sub" style="text-align:center">Scan with a phone camera to open this page.</p>
+    <button class="add" id="shareBtn" type="button">Copy link</button>
+    <p class="sub" id="shareNote" role="status"></p>
+    <p class="switch">
+      <a class="link" href="qr.png" download="expense-tracker-qr.png">Download QR code</a> &middot;
+      <a class="link" href="poster.png" download="expense-tracker-poster.png">Download poster</a>
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>How to install</h2>
+    <details id="dAndroid">
+      <summary>Android (Chrome)</summary>
+      <ol>
+        <li>Open this page in <b>Chrome</b>, not inside WhatsApp or another app.</li>
+        <li>Tap the <b>&#8942;</b> menu at the top right.</li>
+        <li>Tap <b>Install app</b> (or <b>Add to Home screen</b>), then <b>Install</b>.</li>
+      </ol>
+    </details>
+    <details id="dIos">
+      <summary>iPhone (Safari)</summary>
+      <ol>
+        <li>Open this page in <b>Safari</b>.</li>
+        <li>Tap the <b>Share</b> button (square with an arrow).</li>
+        <li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Computer (Chrome or Edge)</summary>
+      <ol>
+        <li>Click the <b>install icon</b> at the right end of the address bar.</li>
+        <li>Click <b>Install</b>.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var pageUrl = location.href.split("#")[0];
+  var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  var deferred = null;
+
+  // Open the instructions that match this device
+  (isIos ? $("dIos") : $("dAndroid")).open = true;
+
+  if (standalone) {
+    $("installedNote").hidden = false;
+  } else if (isIos) {
+    $("installNote").textContent = "On iPhone, use Share \u2192 Add to Home Screen (see the steps below).";
+  } else {
+    $("installNote").textContent = "If the Install button does not appear, use the steps below.";
+  }
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferred = e;
+    $("installBtn").hidden = false;
+    $("installNote").textContent = "";
+  });
+  $("installBtn").addEventListener("click", async function () {
+    if (!deferred) return;
+    deferred.prompt();
+    try { await deferred.userChoice; } catch (e) {}
+    deferred = null;
+    $("installBtn").hidden = true;
+  });
+  window.addEventListener("appinstalled", function () {
+    $("installBtn").hidden = true;
+    $("installNote").textContent = "";
+    $("installedNote").hidden = false;
+  });
+
+  // Share or copy the link
+  var canShare = !!navigator.share;
+  $("shareBtn").textContent = canShare ? "Share link" : "Copy link";
+  $("shareBtn").addEventListener("click", async function () {
+    var note = $("shareNote");
+    try {
+      if (canShare) {
+        await navigator.share({ title: "Daily Expense Tracker", url: pageUrl });
+      } else {
+        await navigator.clipboard.writeText(pageUrl);
+        note.textContent = "Link copied.";
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;   // person closed the share sheet
+      window.prompt("Copy this link:", pageUrl);
+    }
+  });
+
+  if ("serviceWorker" in navigator) {
+    var reg = function () { navigator.serviceWorker.register("sw.js").catch(function () {}); };
+    if (document.readyState === "complete") reg(); else window.addEventListener("load", reg);
+  }
+})();
+</script>
+</body>
+</html>
